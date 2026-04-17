@@ -1,0 +1,11 @@
+{
+  "preset": "ts-jest",
+  "testEnvironment": "node",
+  "roots": ["<rootDir>/src"],
+  "testMatch": ["**/__tests__/**/*.test.ts"],
+  "moduleNameMapper": {
+    "@scool/shared": "<rootDir>/../../packages/shared/src"
+  },
+  "setupFiles": ["<rootDir>/src/__tests__/setup.ts"],
+  "moduleDirectories": ["node_modules", "<rootDir>/node_modules", "<rootDir>/../../node_modules"]
+}

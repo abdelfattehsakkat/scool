@@ -1,0 +1,13 @@
+{
+  "testEnvironment": "jsdom",
+  "transform": {
+    "^.+\\.(ts|tsx)$": ["ts-jest", { "tsconfig": { "jsx": "react-jsx" } }]
+  },
+  "moduleNameMapper": {
+    "^@/(.*)$": "<rootDir>/src/$1",
+    "@scool/shared": "<rootDir>/../../packages/shared/src",
+    "^.+\\.css$": "<rootDir>/src/__mocks__/styleMock.js"
+  },
+  "setupFilesAfterFramework": ["@testing-library/jest-dom"],
+  "testMatch": ["**/__tests__/**/*.test.tsx", "**/__tests__/**/*.test.ts"]
+}

@@ -1,0 +1,31 @@
+{
+  "name": "scool",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "yarn workspace @scool/api dev",
+    "dev:web": "yarn workspace @scool/web dev",
+    "build": "yarn workspaces run build",
+    "lint": "yarn workspaces run lint",
+    "test": "yarn workspaces run test",
+    "typecheck": "yarn workspaces run typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.5"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@jest/core": "^29.7.0",
+    "fast-querystring": "^1.1.2",
+    "mnemonist": "^0.40.3",
+    "obliterator": "^2.0.5",
+    "pino": "^10.3.1",
+    "pino-std-serializers": "^7.1.0"
+  }
+}
