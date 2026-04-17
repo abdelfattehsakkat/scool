@@ -2,25 +2,22 @@ FROM node:18-alpine AS base
 WORKDIR /app
 
 FROM base AS deps
-COPY package.json yarn.lock* ./
+COPY package.json package-lock.json ./
 COPY apps/web/package.json ./apps/web/
 COPY packages/shared/package.json ./packages/shared/
-RUN yarn install --frozen-lockfile
+RUN npm ci
 
 FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY packages/shared ./packages/shared
-WORKDIR /app/packages/shared
-RUN yarn build
+RUN npm run build -w packages/shared
 
-WORKDIR /app
 COPY apps/web ./apps/web
 
 ARG NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 
-WORKDIR /app/apps/web
-RUN yarn build
+RUN npm run build -w apps/web
 
 FROM node:18-alpine AS runner
 WORKDIR /app

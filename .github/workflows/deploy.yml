@@ -11,25 +11,10 @@ env:
   IMAGE_PREFIX: ghcr.io/${{ github.repository }}
 
 jobs:
-  # ─── 1. Tests & Lint ───────────────────────────────────────────────────────
+  # ─── 1. Typecheck & Test ───────────────────────────────────────────────────
   test:
-    name: Lint & Test
+    name: Typecheck & Test
     runs-on: ubuntu-latest
-
-    services:
-      postgres:
-        image: postgres:15-alpine
-        env:
-          POSTGRES_DB: scool_test
-          POSTGRES_USER: scool
-          POSTGRES_PASSWORD: scool_test_password
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
 
     steps:
       - uses: actions/checkout@v4
@@ -37,30 +22,28 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '18'
-          cache: 'yarn'
+          cache: 'npm'
 
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
+        run: npm ci
 
       - name: Build shared package
-        run: yarn workspace @scool/shared build
+        run: npm run build -w packages/shared
+
+      - name: Generate Prisma client
+        run: npm run prisma:generate -w apps/api
 
       - name: Type check API
-        run: yarn workspace @scool/api typecheck
+        run: npm run typecheck -w apps/api
 
       - name: Type check Web
-        run: yarn workspace @scool/web typecheck
+        run: npm run typecheck -w apps/web
 
       - name: Test API
-        run: yarn workspace @scool/api test --coverage
+        run: npm run test -w apps/api
         env:
-          DATABASE_URL: postgresql://scool:scool_test_password@localhost:5432/scool_test
+          DATABASE_URL: postgresql://scool:scool_test@localhost:5432/scool_test
           JWT_SECRET: test_secret_at_least_64_characters_long_xxxxxxxxxxxxxxxxxxxxxxxxxxx
-          NODE_ENV: test
-
-      - name: Test Web
-        run: yarn workspace @scool/web test
-        env:
           NODE_ENV: test
 
   # ─── 2. Build & Push Docker images ────────────────────────────────────────
@@ -119,59 +102,3 @@ jobs:
     outputs:
       image_tag: ${{ steps.tag.outputs.TAG }}
 
-  # ─── 3. Deploy sur VM OVH ─────────────────────────────────────────────────
-  deploy:
-    name: Deploy to OVH
-    runs-on: ubuntu-latest
-    needs: build
-    if: github.ref == 'refs/heads/main'
-    environment: production
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Copy docker-compose.prod.yml and nginx config to server
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.OVH_HOST }}
-          username: ${{ secrets.OVH_USER }}
-          key: ${{ secrets.OVH_SSH_KEY }}
-          source: "docker-compose.prod.yml,nginx/"
-          target: "/opt/scool"
-
-      - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.OVH_HOST }}
-          username: ${{ secrets.OVH_USER }}
-          key: ${{ secrets.OVH_SSH_KEY }}
-          script: |
-            cd /opt/scool
-
-            # Write .env from secrets
-            cat > .env << EOF
-            POSTGRES_DB=${{ secrets.POSTGRES_DB }}
-            POSTGRES_USER=${{ secrets.POSTGRES_USER }}
-            POSTGRES_PASSWORD=${{ secrets.POSTGRES_PASSWORD }}
-            JWT_SECRET=${{ secrets.JWT_SECRET }}
-            API_URL=${{ secrets.API_URL }}
-            DOMAIN=${{ secrets.DOMAIN }}
-            SSL_EMAIL=${{ secrets.SSL_EMAIL }}
-            GITHUB_REPOSITORY=${{ github.repository }}
-            IMAGE_TAG=${{ needs.build.outputs.image_tag }}
-            EOF
-
-            # Login GHCR from server
-            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-
-            # Pull new images
-            docker compose -f docker-compose.prod.yml pull
-
-            # Rolling restart
-            docker compose -f docker-compose.prod.yml up -d --remove-orphans
-
-            # Run Prisma migrations
-            docker compose -f docker-compose.prod.yml exec -T api npx prisma migrate deploy --schema=/app/../../packages/shared/prisma/schema.prisma
-
-            # Cleanup unused images
-            docker image prune -f

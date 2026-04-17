@@ -1,23 +1,21 @@
 FROM node:18-alpine AS base
 WORKDIR /app
 
-# Install dependencies only when needed
+# Install dependencies
 FROM base AS deps
-COPY package.json yarn.lock* ./
+COPY package.json package-lock.json ./
 COPY apps/api/package.json ./apps/api/
 COPY packages/shared/package.json ./packages/shared/
-RUN yarn install --frozen-lockfile
+RUN npm ci
 
-# Build shared package
+# Build
 FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY packages/shared ./packages/shared
-RUN cd packages/shared && yarn build
+RUN npm run build -w packages/shared
 
-# Build api
 COPY apps/api ./apps/api
-WORKDIR /app/apps/api
-RUN yarn build
+RUN npm run build -w apps/api
 
 # Production image
 FROM node:18-alpine AS runner

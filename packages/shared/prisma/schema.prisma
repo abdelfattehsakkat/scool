@@ -34,9 +34,10 @@ model User {
   school    School   @relation(fields: [schoolId], references: [id])
   createdAt DateTime @default(now())
 
-  taughtClasses ClassTeacher[]
-  children      StudentParent[] @relation("ParentRelation")
-  parentOf      StudentParent[] @relation("StudentRelation")
+  taughtClasses  ClassTeacher[]
+  enrolledIn     ClassStudent[]
+  children       StudentParent[] @relation("ParentRelation")
+  parentOf       StudentParent[] @relation("StudentRelation")
 
   @@unique([email, schoolId])
 }

@@ -7,12 +7,12 @@
     "packages/*"
   ],
   "scripts": {
-    "dev:api": "yarn workspace @scool/api dev",
-    "dev:web": "yarn workspace @scool/web dev",
-    "build": "yarn workspaces run build",
-    "lint": "yarn workspaces run lint",
-    "test": "yarn workspaces run test",
-    "typecheck": "yarn workspaces run typecheck"
+    "dev:api": "npm run dev -w apps/api",
+    "dev:web": "npm run dev -w apps/web",
+    "build": "npm run build --workspaces",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
   },
   "devDependencies": {
     "typescript": "^5.4.5"
