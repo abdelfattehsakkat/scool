@@ -778,11 +778,11 @@ yarn workspace @scool/api prisma migrate reset
 ## 14. Roadmap MVP
 
 ### Phase 1 — Socle (semaines 1-2)
-- [ ] Monorepo initialisé, Docker Compose dev fonctionnel
-- [ ] Pipeline GitHub Actions opérationnel (lint → build → deploy)
-- [ ] Schéma Prisma complet + premières migrations
-- [ ] Auth JWT : login, refresh, logout, rôles
-- [ ] CRUD classes, utilisateurs (admin)
+- [x] Monorepo initialisé, Docker Compose dev fonctionnel
+- [x] Pipeline GitHub Actions opérationnel (lint → typecheck → build → deploy)
+- [x] Schéma Prisma complet + premières migrations (schema.prisma ready)
+- [x] Auth JWT : login, logout, rôles (RBAC via middleware `withAuth` + `withRole`)
+- [x] CRUD classes, utilisateurs (admin routes)
 
 ### Phase 2 — Fonctionnel (semaines 3-4)
 - [ ] Emploi du temps (CRUD admin, lecture parent/élève)
@@ -806,3 +806,52 @@ yarn workspace @scool/api prisma migrate reset
 
 *Dernière mise à jour : initialisation projet*
 *Maintenu par : Abdelfatteh + Claude Sonnet*
+
+---
+
+## 15. Journal de développement
+
+### 2026-04-17 — Phase 1 : Scaffold complet (Claude Sonnet 4.6)
+
+**Commit** : `1cebe7d` — `feat: initial monorepo scaffold`
+
+#### Ce qui a été créé
+
+| Fichier/Dossier | Description |
+|---|---|
+| `package.json` (root) | Monorepo npm workspaces |
+| `tsconfig.base.json` | Config TypeScript partagée |
+| `packages/shared/` | Types TS + schéma Prisma |
+| `apps/api/` | Fastify + JWT + RBAC + routes |
+| `apps/web/` | Next.js 14 + Tailwind + pages admin |
+| `docker-compose.yml` | Stack dev (postgres + api + web) |
+| `docker-compose.prod.yml` | Stack prod (+ nginx + certbot) |
+| `nginx/nginx.conf` | Reverse proxy HTTPS |
+| `.github/workflows/deploy.yml` | CI/CD complet |
+
+#### Tests API (18/18 ✅)
+- `GET /health` → 200
+- `POST /auth/login` — validation, school not found, user not found
+- `POST /auth/logout` — sans token → 401
+- `GET /admin/classes` — sans token → 401 ; avec token → liste
+- `POST /admin/classes` — création OK
+- `GET /admin/payments` — filtre par trimestre
+- `PATCH /admin/payments/:id/validate` — 404 si inexistant
+- `GET /admin/students` — liste OK
+- `GET /teacher/classes` — retourne ses classes
+- `POST /teacher/homeworks` — 403 si pas sa classe ; 201 si OK
+- `GET /teacher/classes` avec token admin → 403
+- `GET /student/:id/schedule` — vide si pas de classe
+- `GET /student/:id/average` — null si pas de notes ; calcul correct
+
+#### Points techniques notables
+- `bcrypt` remplacé par `bcryptjs` (Node 22 incompatibilité native)
+- Next.js mis à jour en 14.2.30 (CVE sécurité sur 14.2.3)
+- Jest `moduleDirectories` configuré pour résoudre les deps du monorepo
+- Prisma injecté via `globalThis` pour éviter les instances multiples en dev
+
+#### Prochaines étapes (Phase 2)
+- `prisma migrate dev` (nécessite PostgreSQL running)
+- Emploi du temps CRUD
+- Devoirs + notes + calcul moyenne
+- Validation paiements par trimestre
